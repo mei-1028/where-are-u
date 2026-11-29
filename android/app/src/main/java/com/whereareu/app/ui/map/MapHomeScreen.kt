@@ -127,6 +127,9 @@ fun MapHomeScreen(
     var placeEditorOpen by remember { mutableStateOf(false) }
     var editingPlace by remember { mutableStateOf<PlaceDto?>(null) }
     var placeDraft by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    // Bumped by local saves/deletes so a poll that started earlier cannot
+    // overwrite the fresh local list with its stale snapshot.
+    var placesEditVersion by remember { mutableIntStateOf(0) }
 
     val canManagePlace = editingPlace?.let { place ->
         place.createdBy == session?.userId || session?.familyRole == "admin"
@@ -145,10 +148,17 @@ fun MapHomeScreen(
         placeEditorOpen = true
     }
 
-    // Places are family-shared; refresh them when the map becomes active.
+    // Places are family-shared: refresh on entry and every minute while the
+    // map is visible, so another member's edits/deletes show up without a
+    // restart.
     LaunchedEffect(active) {
-        if (active) {
-            AppGraph.placesRepository.places().onSuccess { places = it }
+        if (!active) return@LaunchedEffect
+        while (true) {
+            val version = placesEditVersion
+            AppGraph.placesRepository.places().onSuccess { latest ->
+                if (version == placesEditVersion) places = latest
+            }
+            kotlinx.coroutines.delay(60_000)
         }
     }
 
@@ -535,6 +545,7 @@ fun MapHomeScreen(
             canManage = canManagePlace,
             onDismiss = { placeEditorOpen = false },
             onSaved = { saved ->
+                placesEditVersion += 1
                 places = if (places.any { it.id == saved.id }) {
                     places.map { if (it.id == saved.id) saved else it }
                 } else {
@@ -544,6 +555,7 @@ fun MapHomeScreen(
             onDeleted = { _ ->
                 val removed = editingPlace
                 if (removed != null) {
+                    placesEditVersion += 1
                     places = places.filter { it.id != removed.id }
                 }
             },

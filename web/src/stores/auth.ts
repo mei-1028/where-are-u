@@ -11,7 +11,10 @@ import {
   writeCachedUser,
   writeToken,
 } from '@/lib/session'
+import { useAlertsStore } from './alerts'
 import { useFamilyStore } from './family'
+import { useFollowsStore } from './follows'
+import { usePlacesStore } from './places'
 
 interface AuthState {
   token: string | null
@@ -109,12 +112,17 @@ export const useAuthStore = defineStore('auth', {
       writeToken(null)
       writeCachedUser(null)
       writeCachedFamilyId(null)
+      // User-scoped caches must not leak into the next account on the same
+      // browser (places show home/school names and coordinates).
+      useFamilyStore().reset()
+      usePlacesStore().reset()
+      useFollowsStore().reset()
+      useAlertsStore().reset()
     },
 
     logout(): void {
       this.clearSession()
       clearApiBaseOverride()
-      useFamilyStore().reset()
     },
   },
 })

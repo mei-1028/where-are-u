@@ -274,6 +274,9 @@ function setGeofenceAllDay(rule: AlertRuleInfo): void {
 function toggleDay(rule: AlertRuleInfo, day: number): void {
   const window = geofenceConfig(rule).window
   if (!window) return
+  // Never send an empty list: the contract treats it as "every day", so
+  // unchecking the last day would widen the window instead of disabling it.
+  if (window.days.length === 1 && window.days.includes(day)) return
   const days = window.days.includes(day)
     ? window.days.filter((item) => item !== day)
     : [...window.days, day].sort((a, b) => a - b)

@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,12 @@ fun PlacesScreen(onBack: () -> Unit) {
 
     var editorOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PlaceDto?>(null) }
+
+    // Re-fetch on every entry: the view model is scoped to the main nav entry
+    // and would otherwise keep the list from the previous visit.
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
 
     fun canManage(place: PlaceDto): Boolean =
         place.createdBy == session?.userId || session?.familyRole == "admin"

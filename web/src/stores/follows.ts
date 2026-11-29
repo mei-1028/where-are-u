@@ -15,6 +15,8 @@ interface FollowsState {
   followersLoadedAt: number
   loading: boolean
   error: string | null
+  /** Invalidates in-flight loads after a mutation or logout. */
+  generation: number
 }
 
 const CACHE_TTL_MS = 60_000
@@ -28,6 +30,7 @@ export const useFollowsStore = defineStore('follows', {
     followersLoadedAt: 0,
     loading: false,
     error: null,
+    generation: 0,
   }),
 
   getters: {
@@ -42,8 +45,11 @@ export const useFollowsStore = defineStore('follows', {
       if (this.loading) return
       if (!force && this.loaded && Date.now() - this.loadedAt < CACHE_TTL_MS) return
       this.loading = true
+      const generation = this.generation
       try {
         const response = await api.follows.list()
+        // A mutation or logout happened while the request was in flight.
+        if (generation !== this.generation) return
         this.follows = response.follows
         this.loaded = true
         this.loadedAt = Date.now()
@@ -70,6 +76,7 @@ export const useFollowsStore = defineStore('follows', {
 
     async unfollow(followId: string): Promise<void> {
       await api.follows.remove(followId)
+      this.generation += 1
       this.follows = this.follows.filter((follow) => follow.id !== followId)
     },
 
@@ -95,18 +102,22 @@ export const useFollowsStore = defineStore('follows', {
 
     async removeRule(followId: string, ruleId: string): Promise<void> {
       await api.follows.deleteRule(followId, ruleId)
+      this.generation += 1
       const follow = this.follows.find((item) => item.id === followId)
       if (follow) follow.rules = follow.rules.filter((rule) => rule.id !== ruleId)
     },
 
     async loadFollowers(force = false): Promise<void> {
       if (!force && Date.now() - this.followersLoadedAt < CACHE_TTL_MS) return
+      const generation = this.generation
       const response = await api.follows.followers()
+      if (generation !== this.generation) return
       this.followers = response.followers
       this.followersLoadedAt = Date.now()
     },
 
     upsert(follow: FollowInfo): void {
+      this.generation += 1
       const index = this.follows.findIndex((item) => item.id === follow.id)
       if (index >= 0) this.follows.splice(index, 1, follow)
       else this.follows.push(follow)
@@ -115,6 +126,7 @@ export const useFollowsStore = defineStore('follows', {
     },
 
     patchRule(followId: string, rule: AlertRuleInfo): void {
+      this.generation += 1
       const follow = this.follows.find((item) => item.id === followId)
       if (!follow) return
       const index = follow.rules.findIndex((item) => item.id === rule.id)
@@ -123,6 +135,7 @@ export const useFollowsStore = defineStore('follows', {
     },
 
     reset(): void {
+      this.generation += 1
       this.follows = []
       this.followers = []
       this.loaded = false

@@ -27,11 +27,15 @@ export const followRoutes: FastifyPluginAsync = async (app) => {
 
   app.post('/follows', async (request, reply) => {
     const input = parseInput(createFollowSchema, request.body);
-    const { follow, created } = await createFollow(
-      app.prisma,
-      request.authUser!.userId,
-      input.targetUserId,
-      input.rules ?? [],
+    // Serialize with place deletion/rule changes so a geofence cannot be
+    // created against a place that is being deleted concurrently.
+    const { follow, created } = await app.alertMutex.run(() =>
+      createFollow(
+        app.prisma,
+        request.authUser!.userId,
+        input.targetUserId,
+        input.rules ?? [],
+      ),
     );
     return reply.code(created ? 201 : 200).send({ follow });
   });
@@ -53,12 +57,16 @@ export const followRoutes: FastifyPluginAsync = async (app) => {
   app.post('/follows/:id/rules', async (request, reply) => {
     const params = parseInput(followIdParams, request.params);
     const input = parseInput(createRuleSchema, request.body);
-    const rule = await createRule(
-      app.prisma,
-      request.authUser!.userId,
-      params.id,
-      input.type,
-      input.config,
+    // Serialize with ingest and other rule mutations so the duplicate/limit
+    // checks cannot race (two devices adding the first fence at once).
+    const rule = await app.alertMutex.run(() =>
+      createRule(
+        app.prisma,
+        request.authUser!.userId,
+        params.id,
+        input.type,
+        input.config,
+      ),
     );
     return reply.code(201).send({ rule });
   });

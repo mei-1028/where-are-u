@@ -9,6 +9,8 @@ interface PlacesState {
   loadedAt: number
   loading: boolean
   error: string | null
+  /** Invalidates in-flight list requests after a mutation or reset. */
+  generation: number
 }
 
 const CACHE_TTL_MS = 30_000
@@ -20,6 +22,7 @@ export const usePlacesStore = defineStore('places', {
     loadedAt: 0,
     loading: false,
     error: null,
+    generation: 0,
   }),
 
   getters: {
@@ -34,8 +37,13 @@ export const usePlacesStore = defineStore('places', {
       if (this.loading) return
       if (!force && this.loaded && Date.now() - this.loadedAt < CACHE_TTL_MS) return
       this.loading = true
+      const generation = this.generation
       try {
         const response = await api.places.list()
+        // A mutation or a logout happened while this request was in flight;
+        // its snapshot would drop the new place or resurrect the old user's.
+        // Leave `loaded` alone: a newer load may already have succeeded.
+        if (generation !== this.generation) return
         this.items = response.places
         this.loaded = true
         this.loadedAt = Date.now()
@@ -53,16 +61,18 @@ export const usePlacesStore = defineStore('places', {
 
     async create(input: PlaceInput): Promise<PlaceInfo> {
       const response = await api.places.create(input)
+      this.generation += 1
+      // Do not mark the list as loaded: if the initial list failed, the next
+      // ensureLoaded must still fetch the family's other places.
       this.items = [...this.items, response.place].sort((a, b) =>
         a.createdAt.localeCompare(b.createdAt),
       )
-      this.loaded = true
-      this.loadedAt = Date.now()
       return response.place
     },
 
     async update(id: string, patch: PlacePatch): Promise<PlaceInfo> {
       const response = await api.places.update(id, patch)
+      this.generation += 1
       this.items = this.items.map((place) =>
         place.id === id ? response.place : place,
       )
@@ -73,12 +83,15 @@ export const usePlacesStore = defineStore('places', {
 
     async remove(id: string): Promise<number> {
       const response = await api.places.remove(id)
+      this.generation += 1
       this.items = this.items.filter((place) => place.id !== id)
       await useFollowsStore().load(true)
       return response.removedRules
     },
 
     reset(): void {
+      // Invalidate any list request still in flight from the previous user.
+      this.generation += 1
       this.items = []
       this.loaded = false
       this.loadedAt = 0

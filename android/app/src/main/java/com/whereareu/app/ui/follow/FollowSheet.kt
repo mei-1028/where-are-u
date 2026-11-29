@@ -404,6 +404,7 @@ fun FollowSheet(
                     Spacer(Modifier.height(10.dp))
                     GeofenceSection(
                         rules = current.rules.filter { it.type == "GEOFENCE" },
+                        totalRules = current.rules.size,
                         places = places,
                         busy = busy,
                         onAdd = { addGeofence(current) },
@@ -600,6 +601,7 @@ private fun SelectChip(
 @Composable
 private fun GeofenceSection(
     rules: List<AlertRuleDto>,
+    totalRules: Int,
     places: List<PlaceDto>,
     busy: Boolean,
     onAdd: () -> Unit,
@@ -609,7 +611,8 @@ private fun GeofenceSection(
 ) {
     var confirmingId by remember { mutableStateOf<String?>(null) }
     val used = rules.map { parseGeofenceConfig(it.config).placeId }.toSet()
-    val canAdd = rules.size < 10 && places.any { it.id !in used }
+    // The server cap counts MOVEMENT/STALE/LOW_BATTERY too.
+    val canAdd = totalRules < 10 && places.any { it.id !in used }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -780,15 +783,19 @@ private fun GeofenceSection(
                                 enabled = !busy,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    val days = if (window.days.contains(day)) {
-                                        window.days - day
-                                    } else {
-                                        (window.days + day).sorted()
+                                    // Keep at least one day: an empty list means
+                                    // "every day" on the server.
+                                    if (!(window.days.size == 1 && window.days.contains(day))) {
+                                        val days = if (window.days.contains(day)) {
+                                            window.days - day
+                                        } else {
+                                            (window.days + day).sorted()
+                                        }
+                                        onUpdate(
+                                            rule,
+                                            config.copy(window = window.copy(days = days)),
+                                        )
                                     }
-                                    onUpdate(
-                                        rule,
-                                        config.copy(window = window.copy(days = days)),
-                                    )
                                 },
                             )
                         }

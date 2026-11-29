@@ -22,9 +22,9 @@ class PlacesViewModel(private val repository: PlacesRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(PlacesUiState())
     val uiState: StateFlow<PlacesUiState> = _uiState.asStateFlow()
 
-    init {
-        refresh()
-    }
+    // The screen triggers refresh() on every entry; the view model outlives the
+    // overlay (it is scoped to the main nav entry), so an init-only fetch would
+    // show a stale list after places changed on the map.
 
     fun refresh() {
         viewModelScope.launch {

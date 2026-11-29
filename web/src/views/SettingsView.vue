@@ -4,8 +4,10 @@ import { useRouter } from 'vue-router'
 import { isMockMode } from '@/api'
 import { api } from '@/api'
 import type { PlaceInfo, PlaceType } from '@/api/types'
+import { useAlertsStore } from '@/stores/alerts'
 import { useAuthStore } from '@/stores/auth'
 import { useFamilyStore } from '@/stores/family'
+import { useFollowsStore } from '@/stores/follows'
 import { usePlacesStore } from '@/stores/places'
 import { useUiStore } from '@/stores/ui'
 import { messageForError } from '@/lib/errors'
@@ -23,7 +25,9 @@ import PlaceEditor from '@/components/PlaceEditor.vue'
 
 const auth = useAuthStore()
 const family = useFamilyStore()
+const follows = useFollowsStore()
 const places = usePlacesStore()
+const alerts = useAlertsStore()
 const ui = useUiStore()
 const router = useRouter()
 
@@ -146,6 +150,10 @@ async function leaveFamily(): Promise<void> {
     await api.families.leave()
     auth.setFamilyId(null)
     family.reset()
+    // Family-scoped caches must not survive into the next family.
+    places.reset()
+    follows.reset()
+    alerts.reset()
     leaveOpen.value = false
     ui.toast('已退出家庭', 'success')
     await router.replace('/onboarding')

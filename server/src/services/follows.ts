@@ -363,6 +363,7 @@ export async function updateRule(
   const type = rule.type as RuleType;
   let config = rule.config;
   let parsed: RuleConfig | null = null;
+  let configChanged = false;
   if (patch.config !== undefined) {
     // Merge so a partial config keeps unspecified thresholds. Clients turning
     // a geofence window off must send `window: null` explicitly.
@@ -373,22 +374,40 @@ export async function updateRule(
         : {};
     parsed = parseRuleConfig(type, { ...current, ...incoming });
     config = JSON.stringify(parsed);
+    // Clients resend the full config when a chip is tapped, so an identical
+    // patch must not reset the fence baseline.
+    const previous = parseRuleConfig(type, JSON.parse(rule.config));
+    configChanged = JSON.stringify(parsed) !== JSON.stringify(previous);
   }
 
   let places: PlaceLookup = new Map();
   if (type === 'GEOFENCE') {
-    const effective =
-      parsed ?? (parseRuleConfig(type, JSON.parse(config)) as GeofenceConfig);
-    places = await loadGeofencePlaces(prisma, follow.familyId, [
-      effective as GeofenceConfig,
-    ]);
+    const effective = (parsed ??
+      parseRuleConfig(type, JSON.parse(config))) as GeofenceConfig;
+    // A follow may have several fences, but at most one per place; otherwise
+    // every enter/leave would produce two alerts.
+    const duplicate = follow.rules.some((existing) => {
+      if (existing.id === rule.id || existing.type !== 'GEOFENCE') return false;
+      try {
+        return (
+          (JSON.parse(existing.config) as GeofenceConfig).placeId ===
+          effective.placeId
+        );
+      } catch {
+        return false;
+      }
+    });
+    if (duplicate) {
+      throw conflict('A geofence rule for this place already exists');
+    }
+    places = await loadGeofencePlaces(prisma, follow.familyId, [effective]);
   }
 
-  // Re-enabling or reconfiguring a geofence rule invalidates the cached
+  // Re-enabling or changing a geofence rule invalidates the cached
   // inside/outside state: the next point must establish a fresh baseline.
   const resetInside =
     type === 'GEOFENCE' &&
-    (patch.config !== undefined || (patch.enabled === true && !rule.enabled));
+    (configChanged || (patch.enabled === true && !rule.enabled));
 
   const updated = await prisma.alertRule.update({
     where: { id: rule.id },

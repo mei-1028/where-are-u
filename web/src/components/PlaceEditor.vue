@@ -46,12 +46,21 @@ const isEdit = computed(() => Boolean(props.place))
 const coordinates = computed(() => props.place ?? props.draft ?? null)
 const canManage = computed(() => props.canManage !== false)
 
+// Guards against a late geocode or save from a previous open/session writing
+// into the next one (close, then long-press somewhere else).
+let geocodeSeq = 0
+let sessionSeq = 0
+
 watch(
   () => props.open,
   (open) => {
+    sessionSeq += 1
+    geocodeSeq += 1
+    busy.value = false
     if (!open) {
       confirmingDelete.value = false
       error.value = ''
+      resolving.value = false
       return
     }
     name.value = props.place?.name ?? ''
@@ -62,16 +71,18 @@ watch(
     address.value = ''
     const point = coordinates.value
     if (!point) return
+    const request = geocodeSeq
     resolving.value = true
     void reverseGeocode(point.lat, point.lng)
       .then((label) => {
+        if (request !== geocodeSeq) return
         address.value = label ?? ''
         if (!props.place && !name.value && label) {
           name.value = label.slice(0, 20)
         }
       })
       .finally(() => {
-        resolving.value = false
+        if (request === geocodeSeq) resolving.value = false
       })
   },
   { immediate: true },
@@ -100,6 +111,7 @@ async function save(): Promise<void> {
     error.value = '缺少坐标，请在地图上重新选点'
     return
   }
+  const session = sessionSeq
   busy.value = true
   error.value = ''
   try {
@@ -116,22 +128,26 @@ async function save(): Promise<void> {
           lng: point.lng,
           radiusMeters: radius.value,
         })
+    if (session !== sessionSeq) return
     ui.toast(props.place ? '地点已更新' : '地点已添加', 'success')
     emit('saved', saved)
     emit('close')
   } catch (err) {
+    if (session !== sessionSeq) return
     error.value = messageForError(err, '保存失败，请稍后再试')
   } finally {
-    busy.value = false
+    if (session === sessionSeq) busy.value = false
   }
 }
 
 async function remove(): Promise<void> {
   if (!props.place || busy.value || !canManage.value) return
+  const session = sessionSeq
   busy.value = true
   error.value = ''
   try {
     const removedRules = await places.remove(props.place.id)
+    if (session !== sessionSeq) return
     ui.toast(
       removedRules > 0
         ? `地点已删除，同时移除 ${removedRules} 条围栏提醒`
@@ -141,9 +157,10 @@ async function remove(): Promise<void> {
     emit('deleted', removedRules)
     emit('close')
   } catch (err) {
+    if (session !== sessionSeq) return
     error.value = messageForError(err, '删除失败，请稍后再试')
   } finally {
-    busy.value = false
+    if (session === sessionSeq) busy.value = false
   }
 }
 </script>

@@ -302,8 +302,7 @@ function onBackgroundClick(event: MouseEvent): void {
     suppressClick = false
     return
   }
-  const target = event.target as HTMLElement
-  if (target.closest('.map-marker, .map-controls, .map-badge, .map-legend')) return
+  if (isMapChrome(event.target)) return
   emit('select', null)
 }
 
@@ -415,8 +414,17 @@ function beginLongPress(clientX: number, clientY: number): void {
   }, 600)
 }
 
+function isMapChrome(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null
+  return Boolean(
+    element?.closest(
+      '.map-marker, .map-controls, .map-badge, .map-legend, .amap-place, .amap-bubble',
+    ),
+  )
+}
+
 function onTouchStart(event: TouchEvent): void {
-  if (event.touches.length !== 1) {
+  if (event.touches.length !== 1 || isMapChrome(event.target)) {
     cancelLongPress()
     return
   }

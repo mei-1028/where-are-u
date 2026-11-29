@@ -19,14 +19,6 @@
 		-Server
 	}
 
-	# Vite assets are content-hashed, so they can be cached forever. index.html
-	# must revalidate: a stale copy points at chunk names deleted by a deploy.
-	@immutable path /assets/*
-	header @immutable Cache-Control "public, max-age=31536000, immutable"
-
-	@html path / /index.html
-	header @html Cache-Control "no-cache"
-
 	root * /srv/web
 
 	handle /api/* {
@@ -45,8 +37,18 @@
 		reverse_proxy server:3000
 	}
 
+	# Vite chunks are content-hashed: cache them forever, and never fall back to
+	# index.html for a missing chunk (that would cache HTML as a JS module).
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# SPA routes and index.html: always revalidate, otherwise a deploy leaves
+	# clients requesting chunk names that no longer exist.
 	handle {
 		try_files {path} /index.html
+		header Cache-Control "no-cache"
 		file_server
 	}
 }

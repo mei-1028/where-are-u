@@ -16,6 +16,8 @@ interface AlertsState {
   loading: boolean
   error: string | null
   started: boolean
+  /** Invalidates in-flight loads/polls after a mutation or logout. */
+  generation: number
 }
 
 export const useAlertsStore = defineStore('alerts', {
@@ -26,6 +28,7 @@ export const useAlertsStore = defineStore('alerts', {
     loading: false,
     error: null,
     started: false,
+    generation: 0,
   }),
 
   getters: {
@@ -37,8 +40,11 @@ export const useAlertsStore = defineStore('alerts', {
       if (this.loading) return
       if (!force && this.loaded) return
       this.loading = true
+      const generation = this.generation
       try {
         const response = await api.alerts.list({ limit: 50 })
+        // Logout or a read action happened while the request was in flight.
+        if (generation !== this.generation) return
         this.apply(response.alerts, response.unreadCount, { notify: false })
         this.loaded = true
         this.error = null
@@ -57,10 +63,12 @@ export const useAlertsStore = defineStore('alerts', {
     async poll(): Promise<void> {
       if (document.visibilityState !== 'visible') return
       const cursor = this.items[0]?.createdAt
+      const generation = this.generation
       try {
         const response = cursor
           ? await api.alerts.list({ after: cursor, limit: 50 })
           : await api.alerts.list({ limit: 50 })
+        if (generation !== this.generation) return
         this.apply(response.alerts, response.unreadCount, { notify: true })
         this.loaded = true
         this.error = null
@@ -102,6 +110,7 @@ export const useAlertsStore = defineStore('alerts', {
     },
 
     async markRead(id: string): Promise<void> {
+      this.generation += 1
       const item = this.items.find((alert) => alert.id === id)
       if (item && !item.readAt) {
         item.readAt = new Date().toISOString()
@@ -115,6 +124,7 @@ export const useAlertsStore = defineStore('alerts', {
     },
 
     async markAllRead(): Promise<void> {
+      this.generation += 1
       const now = new Date().toISOString()
       for (const item of this.items) {
         if (!item.readAt) item.readAt = now
@@ -151,6 +161,8 @@ export const useAlertsStore = defineStore('alerts', {
     },
 
     reset(): void {
+      // Invalidate loads/polls started before the session was cleared.
+      this.generation += 1
       this.stopPolling()
       this.items = []
       this.unreadCount = 0

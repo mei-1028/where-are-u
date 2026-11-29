@@ -413,6 +413,82 @@ describe('geofence ingest', () => {
     expect(inbox.json<{ alerts: unknown[] }>().alerts).toHaveLength(0);
   });
 
+  it('rejects moving a fence onto a place used by another rule', async () => {
+    const { follower, target } = await setupPair();
+    const home = await createPlace(follower.token, '地点A', 31.6, 120.7);
+    const school = await createPlace(follower.token, '地点B', 31.61, 120.71);
+
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/follows',
+      headers: bearer(follower.token),
+      payload: {
+        targetUserId: target.user.id,
+        rules: [
+          { type: 'GEOFENCE', config: { placeId: home.id } },
+          { type: 'GEOFENCE', config: { placeId: school.id } },
+        ],
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const follow = created.json<{
+      follow: {
+        id: string;
+        rules: Array<{ id: string; config: { placeId: string } }>;
+      };
+    }>().follow;
+    const homeRule = follow.rules.find(
+      (rule) => rule.config.placeId === home.id,
+    )!;
+
+    const moved = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/follows/${follow.id}/rules/${homeRule.id}`,
+      headers: bearer(follower.token),
+      payload: {
+        config: { placeId: school.id, event: 'BOTH', window: null },
+      },
+    });
+    expect(moved.statusCode).toBe(409);
+  });
+
+  it('keeps the baseline when a PATCH repeats the same config', async () => {
+    const { follower, target } = await setupPair();
+    const school = await createPlace(follower.token, '幂等学校');
+    const follow = await createGeofenceRule(follower.token, target.user.id, school.id);
+    const ruleId = follow.rules[0]!.id;
+
+    await ctx.prisma.alertRule.update({
+      where: { id: ruleId },
+      data: {
+        state: JSON.stringify({
+          inside: true,
+          lastFiredAt: null,
+          lastRecordedAtMs: null,
+          epochMs: 0,
+        }),
+      },
+    });
+
+    const same = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/follows/${follow.id}/rules/${ruleId}`,
+      headers: bearer(follower.token),
+      // Deliberately different key order: equality must be based on the
+      // parsed config, not the raw JSON string.
+      payload: {
+        config: { window: null, event: 'BOTH', placeId: school.id },
+      },
+    });
+    expect(same.statusCode).toBe(200);
+
+    const stored = await ctx.prisma.alertRule.findUniqueOrThrow({
+      where: { id: ruleId },
+    });
+    expect(JSON.parse(stored.state).inside).toBe(true);
+    expect(JSON.parse(stored.state).epochMs).toBe(0);
+  });
+
   it('resets the baseline when a geofence rule is re-enabled', async () => {
     const { follower, target } = await setupPair();
     const school = await createPlace(follower.token, '重置学校');

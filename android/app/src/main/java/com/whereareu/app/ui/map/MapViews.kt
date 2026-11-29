@@ -331,10 +331,16 @@ private fun AmapFamilyMap(
             if (active) onMapLongPress(latLng.latitude, latLng.longitude)
         }
 
-        val hasData = members.any { it.hasLocation } || places.isNotEmpty()
-        val cameraKey = "${selectedUserId ?: "none"}|$recenterNonce"
-        if (hasData && cameraKey != lastCameraKey) {
-            lastCameraKey = cameraKey
+        val hasMemberData = members.any { it.hasLocation }
+        // With member locations, frame by selection/recenter. Without them,
+        // use a separate places key so the first arriving member still triggers
+        // a fit instead of being stuck off-screen.
+        val cameraKey = if (hasMemberData) {
+            "${selectedUserId ?: "none"}|$recenterNonce"
+        } else {
+            "places|${places.size}|$recenterNonce"
+        }
+        if ((hasMemberData || places.isNotEmpty()) && cameraKey != lastCameraKey) {
             applyFamilyCamera(
                 map = map,
                 members = members,
@@ -343,6 +349,7 @@ private fun AmapFamilyMap(
                 focusMe = selectedUserId == null && recenterNonce > 0,
                 places = places,
             )
+            lastCameraKey = cameraKey
         }
     }
 }

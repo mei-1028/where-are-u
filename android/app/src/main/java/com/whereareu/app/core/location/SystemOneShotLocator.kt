@@ -137,15 +137,11 @@ class SystemOneShotLocator(private val context: Context) {
     }
 
     private fun Location.toFix(): LocationFix {
-        // Raw GPS is WGS-84 while the rest of the product (AMap fixes, places,
-        // geofences) is GCJ-02. Fused/network providers on Chinese ROMs often
-        // already apply the offset, so only GPS is converted.
-        val isGps = provider == LocationManager.GPS_PROVIDER
-        val (fixedLat, fixedLng) = if (isGps) {
-            GeoUtils.wgs84ToGcj02(latitude, longitude)
-        } else {
-            latitude to longitude
-        }
+        // The platform LocationManager reports WGS-84 — including AOSP/GMS
+        // fused and network providers — while AMap fixes, places and geofences
+        // are GCJ-02. Convert every fallback fix, otherwise it lands roughly
+        // 500 m away and can trip a fence at the wrong moment.
+        val (fixedLat, fixedLng) = GeoUtils.wgs84ToGcj02(latitude, longitude)
         return LocationFix(
             lat = fixedLat,
             lng = fixedLng,
