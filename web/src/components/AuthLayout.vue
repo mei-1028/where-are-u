@@ -19,7 +19,7 @@ withDefaults(
     <div class="auth-shape auth-shape--coral" aria-hidden="true" />
 
     <header class="auth-top">
-      <RouterLink to="/login" class="auth-brand" aria-label="你在哪">
+      <RouterLink to="/login" class="auth-brand" aria-label="PingHome">
         <LogoMark :size="26" wordmark micro />
       </RouterLink>
       <span class="auth-top__tag">自建服务器</span>
@@ -34,7 +34,7 @@ withDefaults(
               <circle cx="12" cy="10" r="2.8" />
             </svg>
           </span>
-          <span class="auth-card__wordmark">你在哪</span>
+          <span class="auth-card__wordmark">PingHome</span>
         </div>
 
         <p v-if="eyebrow" class="auth-eyebrow">{{ eyebrow }}</p>

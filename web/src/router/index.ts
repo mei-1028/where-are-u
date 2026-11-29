@@ -110,7 +110,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · 你在哪` : '你在哪 · 家庭位置共享'
+  document.title = to.meta.title ? `${to.meta.title} · PingHome` : 'PingHome · 家庭位置共享'
 })
 
 export default router

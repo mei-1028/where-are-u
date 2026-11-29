@@ -1,4 +1,4 @@
-# 「你在哪」Android App · M1
+# PingHome Android App · M1
 
 家庭位置共享 App 的 Android 客户端（Kotlin + Jetpack Compose + 高德定位）。
 代码位于本目录，遵循 `docs/api-contract.md` 与 `docs/prototype-book.md`，视觉采用
@@ -6,16 +6,15 @@
 8/12/20 圆角、系统字体）。
 
 > **构建状态**：在安装 Android SDK 35 并配置 `android/local.properties` 后，
-> 已实际执行成功（2026-11-27）：
+> 已实际执行成功（2026-11-29，包名 `com.pinghome.app`）：
 >
 > ```text
 > .\gradlew.bat assembleDebug --no-daemon                    BUILD SUCCESSFUL
 > .\gradlew.bat testDebugUnitTest --rerun-tasks --no-daemon   BUILD SUCCESSFUL
 > ```
 >
-> 产物：`app/build/outputs/apk/debug/app-debug.apk`（56,226,395 字节，约 54 MiB，
-> SHA-256 `9139E33E5F0A8629919E441A2D98CAC08768C56EC090DB46DAB9CCA613E8AD24`）。
-> 56 个单元测试全部通过（0 failures / 0 errors）。
+> 产物：`app/build/outputs/apk/debug/app-debug.apk`（大小与哈希以本地构建为准）。
+> 66 个单元测试全部通过（0 failures / 0 errors）。
 >
 > 已在真机 `e02f73ae`（Xiaomi M511CD / Android 17 / AMap 10.0.600，公网服务端）验证：
 > - Web「立即定位」→ App one-shot 成功（provider=gps）→ `POST /api/locations` 202 →
@@ -25,6 +24,7 @@
 >   `SharingSyncWorker` 自动补发 PATCH 并返回 200。
 > - 尚未验证：非管理员「退出→加入新家庭」、通知栏暂停按钮、登出解绑、WS 401、
 >   开机保活与 OEM 长时后台。
+> - v1.2.0 已在华为 Mate 20 Pro / Android 10 上验证：PingHome 名称与包名、登录、地图/定位、家庭成员显示正常；旧包设备已注销并卸载。
 > - Android 17 对本 APK 弹出 **16 KB 对齐** 兼容性警告（AMap 10.0.600 等原生库）；
 >   见第 8 节。
 > Gradle Wrapper（8.9）脚本与 `gradle-wrapper.jar` 已包含在仓库中。
@@ -77,7 +77,7 @@ Manifest 中的 `android:usesCleartextTraffic="true"`。
 
 1. 登录 <https://console.amap.com/> → 应用管理 → 创建应用。
 2. 添加 Key：服务平台选 **Android 平台**。
-3. 填包名：`com.whereareu.app`。
+3. 填包名：`com.pinghome.app`。
 4. 填签名 SHA1：
    - 调试签名：
      ```powershell
@@ -89,6 +89,11 @@ Manifest 中的 `android:usesCleartextTraffic="true"`。
    - 调试与发布 SHA1 不同时，需要在控制台各加一个 Key（或切换 Key）。
 5. 把 Key 写入 `local.properties` 或 `gradle.properties` 的 `AMAP_KEY=...`，
    重新 Sync / 构建。
+
+> **v1.2.0 包名变更**：应用包名已从 `com.whereareu.app` 改为
+> `com.pinghome.app`。高德 Android Key 按「包名 + SHA1」绑定，旧 Key 不能复用；
+> 必须为新包名和调试 SHA1 新建 Key，否则新 APK 的地图和定位无法初始化。
+> 调试证书 SHA1：`2B:C2:67:0F:D8:57:51:50:63:6B:F2:AD:33:38:EA:F1:EC:E1:0B:1C`。
 
 Key 会通过 `manifestPlaceholders` 写入 `<meta-data
 android:name="com.amap.api.v2.apikey">`，同时由代码调用
@@ -182,10 +187,10 @@ Manifest 已声明：
   文字，达到 15 级后显示，避免概览时 POI 名称过多。成员昵称和家庭地点名称
   由 App 绘制，始终显示。
 
-## 6. 单元测试（已执行通过：56/56）
+## 6. 单元测试（已执行通过：66/66）
 
 - `BackoffPolicyTest`（4）：WebSocket 重连指数退避、抖动窗口、上限。
-- `ServerSocketParserTest`（6）：locate 指令解析、缺失 commandId、ping、未知类型、坏帧。
+- `ServerSocketParserTest`（8）：locate 指令解析、缺失 commandId、ping、未知类型、坏帧。
 - `AdaptiveIntervalPolicyTest`（8）：三档频率在静止/步行/快速移动下的区间与上下限。
 - `SharingControllerTest`（9）：暂停/恢复成功、业务失败不改状态、断网暂停本地优先并
   排队重试、暂停请求 4s 超时仍本地优先、FGS 回执失败回滚服务端、并发串行化、
@@ -197,9 +202,10 @@ Manifest 已声明：
   并发 flush 不丢点/不重复。
 - `OfflineLocationQueueTest`（3）：FIFO、只删除本次上传批次、clear。
 - `LocateFixPolicyTest`（5）：one-shot 新鲜度、连续点回退与命令时间约束。
-- `ServerConfigTest`（6）：scheme 保留、裸 IP/端口默认 http、443/域名默认 https。
+- `ServerConfigTest`（9）：scheme 保留、裸 IP/端口默认 http、443/域名默认 https。
+- `GeoUtilsTest`（5）：WGS-84 → GCJ-02 转换、距离与坐标边界。
 
-运行：`.\gradlew.bat testDebugUnitTest --rerun-tasks`，本次结果为 **56/56 通过**。
+运行：`.\gradlew.bat testDebugUnitTest --rerun-tasks`，本次结果为 **66/66 通过**。
 
 ## 7. 模拟 / 占位内容
 
@@ -259,8 +265,8 @@ android/
 │     ├─ main/
 │     │  ├─ AndroidManifest.xml
 │     │  ├─ res/                  # 主题、图标、通知渠道文案
-│     │  └─ java/com/whereareu/app/
-│     │     ├─ MainActivity.kt / WhereAreUApp.kt
+│     │  └─ java/com/pinghome/app/
+│     │     ├─ MainActivity.kt / PingHomeApp.kt
 │     │     ├─ core/
 │     │     │  ├─ auth/           # SessionStore、AuthRepository、DeviceManager
 │     │     │  ├─ data/           # FamilyRepository、HistoryRepository

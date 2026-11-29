@@ -34,15 +34,15 @@ val amapKey = configValue("AMAP_KEY", "")
 val apiBaseUrl = configValue("API_BASE_URL", "http://10.0.2.2:3000")
 
 android {
-    namespace = "com.whereareu.app"
+    namespace = "com.pinghome.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.whereareu.app"
+        applicationId = "com.pinghome.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.1.2"
+        versionCode = 9
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -56,8 +56,9 @@ android {
 
     buildTypes {
         release {
-            // v1.0.0 侧载版：沿用 debug 证书，以匹配高德 Android Key 当前登记的
-            // 调试 SHA1。正式上架前必须换成 release keystore 并新增高德 Key。
+            // v1.2.0 侧载版：沿用 debug 证书。高德 Android Key 必须按新包名
+            // com.pinghome.app + 调试 SHA1 重新登记，否则地图/定位无法初始化。
+            // 正式上架前必须换成 release keystore 并为新 SHA1 新增高德 Key。
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(

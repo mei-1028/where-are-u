@@ -1,4 +1,4 @@
-# 「你在哪」生产部署栈：Fastify 服务端 + Caddy
+# PingHome 生产部署栈：Fastify 服务端 + Caddy
 # 用法：cd deploy && cp .env.example .env && docker compose up -d --build
 # 变量说明见 .env.example 与 ../docs/setup.md
 #

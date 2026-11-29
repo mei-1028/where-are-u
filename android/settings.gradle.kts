@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WhereAreU"
+rootProject.name = "PingHome"
 include(":app")

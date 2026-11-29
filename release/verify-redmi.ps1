@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Serial = "",
     [string]$Apk = "",
     [string]$Server = "http://182.254.155.179:18080",
@@ -26,7 +26,7 @@ function Find-Adb {
 }
 
 $adb = Find-Adb
-if (-not $Apk) { $Apk = Join-Path $PSScriptRoot "where-are-u-1.0.2.apk" }
+if (-not $Apk) { $Apk = Join-Path $PSScriptRoot "pinghome-1.2.0.apk" }
 
 if (-not $Serial) {
     $devices = (& $adb devices) | Select-String '^\S+\s+device$' | ForEach-Object { ($_ -split '\s+')[0] }
@@ -36,11 +36,11 @@ if (-not $Serial) {
 if (-not $Serial) { throw "没有连接的 Android 设备，请先连接手机并开启 USB 调试" }
 
 function A { $ErrorActionPreference = 'SilentlyContinue'; & $adb -s $Serial @args 2>$null }
-function Get-AppPid { (A shell pidof com.whereareu.app) 2>$null }
+function Get-AppPid { (A shell pidof com.pinghome.app) 2>$null }
 function Get-UiXml {
-    A shell uiautomator dump /sdcard/whereareu-verify.xml 2>$null | Out-Null
-    A pull /sdcard/whereareu-verify.xml "$env:TEMP\whereareu-verify.xml" 2>$null | Out-Null
-    return [System.IO.File]::ReadAllText("$env:TEMP\whereareu-verify.xml", [System.Text.Encoding]::UTF8)
+    A shell uiautomator dump /sdcard/pinghome-verify.xml 2>$null | Out-Null
+    A pull /sdcard/pinghome-verify.xml "$env:TEMP\pinghome-verify.xml" 2>$null | Out-Null
+    return [System.IO.File]::ReadAllText("$env:TEMP\pinghome-verify.xml", [System.Text.Encoding]::UTF8)
 }
 function Tap-Tab([string]$text) {
     $xml = Get-UiXml
@@ -73,10 +73,10 @@ Write-Host "安装: $Apk"
 & $adb -s $Serial install -r $Apk
 if ($LASTEXITCODE -ne 0) { throw "安装失败" }
 
-$versionLine = (& $adb -s $Serial shell dumpsys package com.whereareu.app | Select-String 'versionName=' | Select-Object -First 1)
+$versionLine = (& $adb -s $Serial shell dumpsys package com.pinghome.app | Select-String 'versionName=' | Select-Object -First 1)
 Write-Host "版本: $($versionLine.ToString().Trim())"
-# 期望版本取自 APK 文件名（where-are-u-<version>.apk），避免每次发版都改脚本。
-$expectedVersion = [IO.Path]::GetFileNameWithoutExtension($Apk) -replace '^where-are-u-', ''
+# 期望版本取自 APK 文件名（pinghome-<version>.apk 或 where-are-u-<version>.apk），避免每次发版都改脚本。
+$expectedVersion = [IO.Path]::GetFileNameWithoutExtension($Apk) -replace '^(pinghome|where-are-u)-', ''
 if ($expectedVersion -and $versionLine -notmatch [regex]::Escape($expectedVersion)) {
     Write-Host "警告: 期望 $expectedVersion，实际不一致" -ForegroundColor Yellow
 }
@@ -87,12 +87,12 @@ foreach ($p in @(
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_BACKGROUND_LOCATION'
 )) {
-    & $adb -s $Serial shell pm grant com.whereareu.app $p 2>$null | Out-Null
+    & $adb -s $Serial shell pm grant com.pinghome.app $p 2>$null | Out-Null
 }
-& $adb -s $Serial shell dumpsys deviceidle whitelist +com.whereareu.app 2>$null | Out-Null
+& $adb -s $Serial shell dumpsys deviceidle whitelist +com.pinghome.app 2>$null | Out-Null
 & $adb -s $Serial logcat -c -b crash 2>$null | Out-Null
-& $adb -s $Serial shell am force-stop com.whereareu.app | Out-Null
-& $adb -s $Serial shell am start -n com.whereareu.app/.MainActivity | Out-Null
+& $adb -s $Serial shell am force-stop com.pinghome.app | Out-Null
+& $adb -s $Serial shell am start -n com.pinghome.app/.MainActivity | Out-Null
 Start-Sleep -Seconds 7
 
 $pid0 = Get-AppPid
@@ -106,7 +106,7 @@ foreach ($tab in @('家庭', '设置', '地图')) {
     Start-Sleep -Seconds 2
     $after = Get-AppPid
     $crashText = (& $adb -s $Serial logcat -d -b crash -t 100 2>$null) -join "`n"
-    $crashed = $crashText -match 'com\.whereareu\.app'
+    $crashed = $crashText -match 'com\.pinghome\.app'
     $restarted = ($before -ne $after)
     if (-not $found -or $crashed -or $restarted -or -not $after) {
         Write-Host "Tab ${tab}: found=$found pid=$before -> $after crash=$crashed restarted=$restarted" -ForegroundColor Red
@@ -114,8 +114,8 @@ foreach ($tab in @('家庭', '设置', '地图')) {
     } else {
         Write-Host "Tab ${tab}: OK (pid=$after, 无崩溃)" -ForegroundColor Green
     }
-    A shell screencap -p "/sdcard/whereareu-$tab.png" | Out-Null
-    A pull "/sdcard/whereareu-$tab.png" "$env:TEMP\whereareu-$tab.png" 2>$null | Out-Null
+    A shell screencap -p "/sdcard/pinghome-$tab.png" | Out-Null
+    A pull "/sdcard/pinghome-$tab.png" "$env:TEMP\pinghome-$tab.png" 2>$null | Out-Null
 }
 
 if ($Username -and $Password) {
@@ -149,7 +149,7 @@ if ($Username -and $Password) {
 }
 
 if ($failed) {
-    Write-Host "验收失败：请把上面的输出和 $env:TEMP\whereareu-*.png 发给开发者。" -ForegroundColor Red
+    Write-Host "验收失败：请把上面的输出和 $env:TEMP\pinghome-*.png 发给开发者。" -ForegroundColor Red
     exit 1
 }
 Write-Host "验收通过：家庭/设置/地图无崩溃。" -ForegroundColor Green

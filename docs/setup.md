@@ -27,7 +27,7 @@
 1. 登录高德开放平台控制台，进入「应用管理 → 我的应用」，创建一个应用（例如 `where-are-u`）。
 2. 添加 Key，服务平台选择「Android 平台」。
 3. 填写 **PackageName** 与 **SHA1**。控制台通常同时提供「发布版 SHA1」和「调试版 SHA1」两个输入框，推荐一个 Key 同时登记两者（与当前 `AMAP_KEY` 单变量配置一致）。若确实拆成两个 Key，需要 Android 构建脚本按 buildType 注入不同值。
-4. PackageName 必须与 `android/app/build.gradle.kts` 中的 `applicationId` **完全一致**。本仓库约定为 `com.whereareu.app`；若 Android 模块实际值不同，以实际值为准。
+4. PackageName 必须与 `android/app/build.gradle.kts` 中的 `applicationId` **完全一致**。本仓库约定为 `com.pinghome.app`；若 Android 模块实际值不同，以实际值为准。
 5. 获取调试 SHA1（首次构建后系统会自动生成 `debug.keystore`）：
 
 ```powershell
@@ -145,7 +145,7 @@ M1 的逆地理编码由客户端调用高德（见 [架构设计](architecture.
 - 当前 `app/build.gradle.kts` 尚未配置 release signingConfig；正式发布前需由 Android 端补齐签名，并用该证书的 SHA1 申请/登记高德 Key。
 - 设备 Token 只存系统安全存储，不写日志、不进云备份。
 - release 构建必须使用 HTTPS。当前 `AndroidManifest.xml` 为方便本地调试设置了 `usesCleartextTraffic="true"`，release 变体必须覆盖为 `false`（或用仅 debug 生效的 network security config）。
-- 包名为 `com.whereareu.app`，minSdk 26；高德 Key 的 PackageName 必须与此一致。
+- 包名为 `com.pinghome.app`，minSdk 26；高德 Key 的 PackageName 必须与此一致。
 
 ### 3.4 生成密钥
 

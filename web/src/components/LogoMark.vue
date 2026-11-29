@@ -29,7 +29,7 @@ withDefaults(
       </svg>
     </span>
     <span v-if="wordmark" class="logo-word">
-      <span class="logo-name">你在哪</span>
+      <span class="logo-name">PingHome</span>
       <span v-if="micro" class="logo-micro">FAMILY LOCATOR</span>
     </span>
   </span>

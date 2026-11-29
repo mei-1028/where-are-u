@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
     <header class="topbar">
       <div class="topbar__inner">
         <div class="brand-group">
-          <RouterLink to="/" class="brand" aria-label="你在哪 · 返回家庭地图">
+          <RouterLink to="/" class="brand" aria-label="PingHome · 返回家庭地图">
             <LogoMark :size="30" wordmark />
           </RouterLink>
 

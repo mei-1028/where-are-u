@@ -1,17 +1,35 @@
-# 你在哪 · v1.1.2（M1）
+# PingHome · v1.2.0（M1）
 
-家庭位置共享 Android 应用 + 自建服务端 + Web 家庭端。
+家庭位置共享 Android 应用 + 自建服务端 + Web 家庭端。v1.2.0 起产品更名为 **PingHome**（原「你在哪」），Android 包名改为 `com.pinghome.app`。
 
 ## 安装
 
-- 适用：Android 8.0+（minSdk 26）；已在 Redmi K100 Pro / Android 17、华为 Mate 20 Pro / Android 10 真机验证。
-- APK：`where-are-u-1.1.2.apk`（v1.0.0 首个发布版；v1.0.1 登出文案与成员邀请入口；v1.0.2 默认 HTTPS；v1.0.3 修复地址偏移；v1.0.4 新增「关注」提醒；v1.1.0 新增家庭地点与到达/离开提醒；v1.1.1 复审修复；v1.1.2 默认主题与按缩放精简底图标注）
+- 适用：Android 8.0+（minSdk 26）；v1.2.0 已在华为 Mate 20 Pro / Android 10 真机验证；v1.1.x 另在 Redmi K100 Pro / Android 17 验证。
+- APK：`pinghome-1.2.0.apk`（v1.0.0 首个发布版；v1.0.1 登出文案与成员邀请入口；v1.0.2 默认 HTTPS；v1.0.3 修复地址偏移；v1.0.4 新增「关注」提醒；v1.1.0 新增家庭地点与到达/离开提醒；v1.1.1 复审修复；v1.1.2 默认主题与按缩放精简底图标注；v1.2.0 更名为 PingHome，包名改为 `com.pinghome.app`）
 - 安装：允许「安装未知来源应用」后直接安装，或：
   ```bash
-  adb install -r where-are-u-1.1.2.apk
+  adb install -r pinghome-1.2.0.apk
   ```
 - 首次打开：注册账号 → 创建家庭（或输入家人的 6 位邀请码加入）→ 按引导开启定位/后台定位/通知 → 开始共享。
 - 默认服务器已在构建时写入 APK；也可在登录页右上角齿轮里修改。
+
+## 从 v1.1.2 升级（重要）
+
+v1.2.0 的 `applicationId` 改为 `com.pinghome.app`，Android 会把它视为一个新应用：
+
+- 不能覆盖安装旧版，新旧两个 App 会并存；登录态和本地设置不会迁移，需要在新 App 重新登录。
+- 建议顺序：安装并登录新 App → 确认位置/地图正常 → 回到旧 App「设置 → 退出登录」（注销旧设备并停止共享）→ 卸载旧 App。
+- 如果直接卸载旧 App，旧设备记录可能仍留在服务端，家庭地图会出现离线设备；请尽量先退出登录。
+
+## 高德 Key（新包名必须重新登记）
+
+高德 Android Key 按「包名 + SHA1」绑定，旧包名的 Key 不能用于新包。发布前必须：
+
+1. 在高德控制台新增 Android Key：包名 `com.pinghome.app`，调试证书 SHA1 `2B:C2:67:0F:D8:57:51:50:63:6B:F2:AD:33:38:EA:F1:EC:E1:0B:1C`。
+2. 把新 Key 写入 `android/local.properties` 的 `AMAP_KEY`（该文件已被 gitignore，不要提交）。
+3. 重新构建 APK；未登记新 Key 时地图/定位无法初始化。
+
+v1.2.0 已按上述包名与 SHA1 登记，并在真机验证地图/定位正常；旧包名的 Key 保留给旧版过渡使用。
 
 ## 服务器地址与 HTTPS
 
@@ -19,20 +37,21 @@
 - 从 v1.0.1 升级上来的设备，本地保存的 `http://182.254.155.179:18080` 会在启动时**自动迁移**为 HTTPS 默认地址；用户自己填过的其他服务器不会被改动。
 - 旧的 `http://182.254.155.179:18080` 仍可用，仅用于过渡；新装设备一律走 HTTPS。
 
-## 真机一键验收（v1.1.2）
+## 真机一键验收（v1.2.0）
 
 连接手机、开启 USB 调试后，在仓库根目录运行：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File release\verify-redmi.ps1 -Apk release\where-are-u-1.1.2.apk
+powershell -ExecutionPolicy Bypass -File release\verify-redmi.ps1 -Apk release\pinghome-1.2.0.apk
 ```
 
 可选参数：`-Serial <设备序列号>`、`-Apk <APK路径>`、`-Username <账号> -Password <密码>`（传账号密码时会额外触发一次立即定位并等待 completed）。
 
-脚本会安装 APK、校验版本、依次点击「家庭 / 设置 / 地图」并检查进程与崩溃日志；截图输出到 `%TEMP%\whereareu-*.png`，全部通过时退出码为 0。
+脚本会安装 APK、校验版本、依次点击「家庭 / 设置 / 地图」并检查进程与崩溃日志；截图输出到 `%TEMP%\pinghome-*.png`，全部通过时退出码为 0。
 
 ## 本版功能
 
+- **品牌与包名（v1.2.0）**：产品更名为 PingHome；Android `applicationId`、`namespace` 与 Kotlin 包名改为 `com.pinghome.app`；Web 标题、Logo、启动/登录/邀请文案同步更新；仓库、容器、数据库等内部标识继续使用 `where-are-u`
 - 注册 / 登录、家庭创建、6 位邀请码加入
 - 3 步权限引导（前台定位、后台定位 + 通知、电池/OEM 自启动）
 - 家庭地图、成员详情、实时位置、电量、精度、最后更新时间
@@ -56,12 +75,12 @@ powershell -ExecutionPolicy Bypass -File release\verify-redmi.ps1 -Apk release\w
 
 ## 签名说明（重要）
 
-v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 / v1.1.0 / v1.1.1 / v1.1.2 使用**调试证书**签名，目的是匹配高德 Android Key 当前登记的调试 SHA1。它适合家庭侧载，不适合应用商店或正式分发。
+v1.0.0–v1.2.0 使用**调试证书**签名，目的是匹配高德 Android Key 当前登记的调试 SHA1。v1.2.0 更换包名后，需要在控制台为 `com.pinghome.app` + 调试 SHA1 新增 Key。该签名适合家庭侧载，不适合应用商店或正式分发。
 
 升级为正式分发时：
 
 1. 生成正式 release keystore；
-2. 在高德控制台为 `com.whereareu.app` + release SHA1 新增 Android Key；
+2. 在高德控制台为 `com.pinghome.app` + release SHA1 新增 Android Key；
 3. 在 `android/local.properties` 写入 release keystore 与新 Key；
 4. 构建 release APK 并在真机复测地图/定位。
 
@@ -76,7 +95,9 @@ v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 / v1.1.0 / v1.1.1 / v1.1.2 使用**�
 - 地点选点依赖高德地图；未配置/未加载高德时使用离线示意地图，此时不能在地图上添加地点（已有地点仍可在设置页管理）。
 - 地理围栏按 GCJ-02 坐标判定；平台一次性定位回退只转换 GPS 原始点，个别国产 ROM 的 fused/网络定位可能已自带偏移，精度差时会由精度过滤兜底。
 - 围栏告警是服务端判定，仍受「被关注者是否在上报」影响；对方暂停共享或手机离线时不会产生进出事件。
-- HyperOS / MIUI 需要在系统中给「你在哪」开启自启动、省电无限制，否则锁屏后可能被系统清理（App 内有权限自检入口）。
+- v1.2.0 更换 `applicationId`，旧版登录态/本地数据不会迁移；新旧 App 可并存，请按「从 v1.1.2 升级」先退出旧版。
+- 未在高德控制台为 `com.pinghome.app` 登记 Key 时，新 App 的地图/定位无法初始化。
+- HyperOS / MIUI 需要在系统中给「PingHome」开启自启动、省电无限制，否则锁屏后可能被系统清理（App 内有权限自检入口）。
 - 历史保留天数、清空历史、家庭改名等接口不在 M1 契约内。
 - 位置为高德 GCJ-02 坐标，地址由设备侧逆地理编码。
 
@@ -84,7 +105,7 @@ v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 / v1.1.0 / v1.1.1 / v1.1.2 使用**�
 
 - Android 单元测试：66/66 通过（含位置上报/离线队列/设备生命周期/SharingController/服务地址迁移/WS alert 解析/WGS-84→GCJ-02）
 - 服务端：72 个集成测试通过（36 个 M1 + 14 个关注/提醒 + 22 个地点/围栏：CRUD 与权限、名称唯一、跨家庭、时段与跨天、迟滞与精度、删除级联、暂停/恢复、规则重启用、重复地点与幂等 PATCH）
-- Web：32 个单元测试通过；生产构建通过；公网部署后登录、成员/邀请到期/地图验证通过
+- Web：38 个单元测试通过；生产构建通过；公网部署后登录、成员/邀请到期/地图验证通过
 - 真机：登录、引导、地图、位置上报、暂停/恢复共享、家庭/设置/地图切换
 - 立即定位：公网 + 真机 + 模拟器均验证通过。高德 one-shot 失败时自动降级系统 fused 定位，30 秒内回传，服务端命令 `completed`
 - Orca 模拟器（Android 15 API 35）：登录、引导、地图、位置上报
@@ -103,23 +124,28 @@ v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 / v1.1.0 / v1.1.1 / v1.1.2 使用**�
 - v1.1.1 复审修复：围栏 PATCH 不可改到已被另一条规则占用的地点；创建规则纳入告警互斥锁；同一配置 PATCH 不再重置基线；退出/401 清空地点/关注/消息缓存并防止旧请求回填；Caddy 缺失 chunk 直接 404（不再把 HTML 缓存成 JS）；系统 fused/网络定位也统一转 GCJ-02；Android 相机不再被“仅地点”状态锁死；触摸长按忽略地图控件；地点编辑器防旧请求串台；地点列表进入即刷新、地图每 60 秒刷新
 - v1.1.2 Web：默认配色为「默认」；概览缩放只显示道路/区域名称、无 POI 名称；放大到 16 级后 POI 名称/图标恢复；切换远山黛后刷新保持；历史轨迹地图跟随同一配色
 - v1.1.2 真机（华为 Mate 20 Pro / Android 10）：默认主题；缩放 16 级显示底图地名与 POI，缩放阈值 15 以下隐藏（临时阈值 20 验证同一视角文字消失，再用 15 复测恢复）；成员/地点标签始终可见
+- v1.2.0 构建：Android 66/66 单测通过，`assembleRelease` 成功；APK 包名 `com.pinghome.app`、versionCode 9、versionName 1.2.0；Web 38/38 单测、typecheck、生产构建通过
+- v1.2.0 Android 真机（华为 Mate 20 Pro / Android 10）：安装 `pinghome-1.2.0.apk`；启动器与登录页显示 PingHome，设置版本 1.2.0；新包名 + 新高德 Key 地图加载正常，定位来源为高德定位，家庭地图显示成员与我的位置，共享状态「刚刚」；旧「你在哪」App 退出登录并卸载后，设备页显示 1.2.0 华为设备在线，旧包的华为设备记录已移除
+- v1.2.0 Web：公网部署后标题/Logo 为 PingHome；登录态下家庭地图、成员、默认配色和设备页正常；设备页显示 HUAWEI LYA-AL00 / 1.2.0 在线，旧包设备已移除
 
 ## 文件校验
 
 本目录已包含：
 
+- `pinghome-1.2.0.apk` / `pinghome-1.2.0.apk.sha256`（当前推荐，PingHome 更名与新包名，49,651,526 字节）
 - `where-are-u-1.0.0.apk` / `where-are-u-1.0.0.apk.sha256`（第一版）
 - `where-are-u-1.0.1.apk` / `where-are-u-1.0.1.apk.sha256`
 - `where-are-u-1.0.3.apk` / `where-are-u-1.0.3.apk.sha256`
 - `where-are-u-1.0.4.apk` / `where-are-u-1.0.4.apk.sha256`（关注提醒）
 - `where-are-u-1.1.0.apk` / `where-are-u-1.1.0.apk.sha256`（地点与到达/离开提醒）
 - `where-are-u-1.1.1.apk` / `where-are-u-1.1.1.apk.sha256`（复审修复）
-- `where-are-u-1.1.2.apk` / `where-are-u-1.1.2.apk.sha256`（当前推荐，默认主题与按缩放精简标注）
-- `SHA256SUMS.txt`（八个版本）
+- `where-are-u-1.1.2.apk` / `where-are-u-1.1.2.apk.sha256`（历史版本，默认主题与按缩放精简标注）
+- `SHA256SUMS.txt`（九个版本）
 - `verify-redmi.ps1`（Redmi 一键验收脚本）
 
 SHA-256：
 
+- v1.2.0：`A84543E46ADF0995AA6203970940A63E3CB3F041C0F01E07D9BAC8F1481F419E`
 - v1.1.2：`5E7A7CF2AB75A89FECAF92F6A8C1ABF9D5125874541674A93511455E98B09AAF`
 - v1.1.1：`D17B240B3F9626E068EA9A63530CFFF4A687D4A20C8040CBB00B09A1C2C67E6A`
 - v1.1.0：`8F535658C6B75C11E58460DDDCE1E64D65D820A025588CB70FDAA37A3D135B4B`

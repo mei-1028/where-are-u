@@ -1,4 +1,4 @@
-// 「你在哪」M1 data model. See docs/api-contract.md §8.
+// PingHome M1 data model. See docs/api-contract.md §8.
 
 generator client {
   provider = "prisma-client-js"

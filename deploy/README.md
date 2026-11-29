@@ -1,6 +1,6 @@
 # 部署说明（deploy/）
 
-本目录是把「你在哪」部署到家中设备的最小模板：服务端容器 + Caddy 反向代理，配合 VPS 上的 frp（首选）或 Cloudflare Tunnel（备选）对外提供 HTTPS。
+本目录是把 PingHome 部署到家中设备的最小模板：服务端容器 + Caddy 反向代理，配合 VPS 上的 frp（首选）或 Cloudflare Tunnel（备选）对外提供 HTTPS。
 
 完整的域名、高德 Key、隧道、备份与排障步骤见 [部署指南](../docs/setup.md)；系统结构与信任边界见 [架构设计](../docs/architecture.md)。
 

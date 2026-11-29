@@ -21,11 +21,11 @@
 
 | 层 | 命令 | 结果 |
 |---|---|---|
-| 服务端 | `npm test`（36 个集成测试） | 通过 |
+| 服务端 | `npm test`（72 个集成测试） | 通过 |
 | 服务端构建 | `npm run build` | 通过 |
-| Android 单测 | `.\gradlew.bat testDebugUnitTest` | 56/56 通过（位置上报/离线队列/设备生命周期/SharingController） |
+| Android 单测 | `.\gradlew.bat testDebugUnitTest` | 66/66 通过（位置上报/离线队列/设备生命周期/SharingController） |
 | Android 构建 | `.\gradlew.bat assembleDebug` | 通过 |
-| Web 单测 | `npm test`（15 个：API base/401/store/登出） | 通过 |
+| Web 单测 | `npm test`（38 个：API base/401/store/登出/地图样式） | 通过 |
 | Web 类型检查/构建 | `npm run build` | 通过；`VITE_USE_MOCK=true` 构建被拒绝 |
 | Web Mock | Playwright 1440×900 / 390×844 全页面 | 通过 |
 | Web 真实服务端 | 登录、地图、抽屉、立即定位 | 通过 |
