@@ -8,6 +8,11 @@ import {
   interpolateTrail,
   projectToViewBox,
 } from '@/lib/geo'
+import {
+  baseMapOptions,
+  readStoredMapStyle,
+  syncPoiVisibility,
+} from '@/lib/mapStyle'
 import Icon from './Icon.vue'
 import SchematicBase from './SchematicBase.vue'
 
@@ -283,15 +288,15 @@ async function initAmap(): Promise<void> {
     map = new AMap.Map(amapEl.value, {
       zoom: 13.2,
       center: [120.1551, 30.2741],
-      viewMode: '2D',
-      mapStyle: 'amap://styles/whitesmoke',
-      showLabel: true,
-      resizeEnable: true,
+      ...baseMapOptions(readStoredMapStyle()),
     })
+    const instance = map
+    instance.on('zoomend', () => syncPoiVisibility(instance, instance.getZoom()))
     mode.value = 'amap'
     await nextTick()
     syncAmapRoute(true)
     map.resize?.()
+    syncPoiVisibility(instance, instance.getZoom())
   } catch (err) {
     amapError.value = err instanceof Error ? err.message : '高德地图加载失败'
     mode.value = 'schematic'

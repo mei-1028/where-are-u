@@ -48,6 +48,7 @@ import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.MapView
 import com.amap.api.maps.model.BitmapDescriptor
 import com.amap.api.maps.model.BitmapDescriptorFactory
+import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.model.CircleOptions
 import com.amap.api.maps.model.LatLng
 import com.amap.api.maps.model.MarkerOptions
@@ -72,6 +73,7 @@ import kotlin.math.min
 
 private const val HANGZHOU_LAT = 30.2741
 private const val HANGZHOU_LNG = 120.1551
+private const val BASE_MAP_TEXT_MIN_ZOOM = 15f
 
 @Composable
 fun FamilyMap(
@@ -145,6 +147,19 @@ internal fun AmapMapHost(
     val mapView = remember {
         MapView(context).apply {
             onCreate(null)
+            // Standard AMap theme. Hide the base-map text at overview zooms
+            // to remove POI clutter, then show it again at street level.
+            // Member and place names are drawn by us as bitmap markers.
+            map.mapType = AMap.MAP_TYPE_NORMAL
+            map.showMapText(false)
+            map.setOnCameraChangeListener(object : AMap.OnCameraChangeListener {
+                override fun onCameraChange(position: CameraPosition?) = Unit
+
+                override fun onCameraChangeFinish(position: CameraPosition?) {
+                    val zoom = position?.zoom ?: map.cameraPosition?.zoom ?: 0f
+                    map.showMapText(zoom >= BASE_MAP_TEXT_MIN_ZOOM)
+                }
+            })
             map.uiSettings.setZoomControlsEnabled(false)
             map.uiSettings.setMyLocationButtonEnabled(false)
             map.uiSettings.setRotateGesturesEnabled(false)

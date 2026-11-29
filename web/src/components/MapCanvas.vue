@@ -9,6 +9,13 @@ import {
   projectToScreen,
 } from '@/lib/geo'
 import { avatarTone, initials, relativeTime } from '@/lib/format'
+import {
+  AMAP_STYLES,
+  baseMapOptions,
+  readStoredMapStyle,
+  storeMapStyle,
+  syncPoiVisibility,
+} from '@/lib/mapStyle'
 import Icon from './Icon.vue'
 import SchematicBase from './SchematicBase.vue'
 
@@ -38,34 +45,6 @@ const emit = defineEmits<{
 }>()
 
 type MapMode = 'schematic' | 'loading' | 'amap'
-
-/** Built-in AMap JS API 2.0 styles (mapStyle: amap://styles/<id>). */
-const AMAP_STYLES = [
-  { id: 'whitesmoke', label: '远山黛' },
-  { id: 'normal', label: '默认' },
-  { id: 'light', label: '月光银' },
-  { id: 'fresh', label: '草色青' },
-  { id: 'grey', label: '雅士灰' },
-  { id: 'blue', label: '靛青蓝' },
-  { id: 'dark', label: '幻影黑' },
-  { id: 'darkblue', label: '极夜蓝' },
-  { id: 'wine', label: '酱籽' },
-  { id: 'graffiti', label: '涂鸦' },
-  { id: 'macaron', label: '马卡龙' },
-] as const
-
-const MAP_STYLE_KEY = 'wa_map_style'
-const DEFAULT_MAP_STYLE = 'whitesmoke'
-
-function readStoredMapStyle(): string {
-  try {
-    const stored = window.localStorage.getItem(MAP_STYLE_KEY)
-    if (stored && AMAP_STYLES.some((item) => item.id === stored)) return stored
-  } catch {
-    /* storage can be unavailable in private mode */
-  }
-  return DEFAULT_MAP_STYLE
-}
 
 const mode = ref<MapMode>(isAmapConfigured ? 'loading' : 'schematic')
 const amapError = ref('')
@@ -535,13 +514,10 @@ function applyMapStyle(event: Event): void {
   const value = (event.target as HTMLSelectElement).value
   if (!AMAP_STYLES.some((item) => item.id === value)) return
   mapStyle.value = value
-  try {
-    window.localStorage.setItem(MAP_STYLE_KEY, value)
-  } catch {
-    /* ignore quota/private-mode errors */
-  }
+  storeMapStyle(value)
   if (mode.value === 'amap' && map) {
     map.setMapStyle?.(`amap://styles/${value}`)
+    syncPoiVisibility(map, map.getZoom?.() ?? 0)
   }
 }
 
@@ -554,11 +530,10 @@ async function initAmap(): Promise<void> {
     map = new AMap.Map(amapEl.value, {
       zoom: 13.2,
       center: [120.1551, 30.2741],
-      viewMode: '2D',
-      mapStyle: `amap://styles/${mapStyle.value}`,
-      showLabel: true,
-      resizeEnable: true,
+      ...baseMapOptions(mapStyle.value),
     })
+    const instance = map
+    instance.on('zoomend', () => syncPoiVisibility(instance, instance.getZoom()))
     map.on('click', () => {
       if (Date.now() - longPressAt < 600) return
       if (Date.now() - lastMarkerClickAt > 250) emit('select', null)
@@ -574,6 +549,7 @@ async function initAmap(): Promise<void> {
     syncAmapMarkers()
     syncPlaceOverlays()
     map.resize?.()
+    syncPoiVisibility(instance, instance.getZoom())
   } catch (err) {
     amapError.value = err instanceof Error ? err.message : '高德地图加载失败'
     mode.value = 'schematic'
